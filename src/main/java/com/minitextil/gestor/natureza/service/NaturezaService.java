@@ -11,8 +11,8 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class NaturezaService {
-    private NaturezaRepository repository;
-    private EmpresaService empresaService;
+    private final NaturezaRepository repository;
+    private final EmpresaService empresaService;
 
     @Autowired
     public NaturezaService(NaturezaRepository repository, EmpresaService empresaService) {

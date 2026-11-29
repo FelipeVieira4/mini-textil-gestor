@@ -10,7 +10,7 @@ import com.minitextil.gestor.empresa.repository.EmpresaRepository;
 
 @Service
 public class EmpresaService {
-	private EmpresaRepository empresaRepository;
+	private final EmpresaRepository empresaRepository;
 	
 	@Autowired
 	public EmpresaService(EmpresaRepository empresaRepository) {
