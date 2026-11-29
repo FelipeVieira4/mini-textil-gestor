@@ -3,7 +3,7 @@ package com.minitextil.gestor.natureza.view;
 import com.minitextil.gestor.components.grid.GridComponent;
 import com.minitextil.gestor.components.grid.TipoColunas;
 import com.minitextil.gestor.natureza.model.Natureza;
-import com.minitextil.gestor.natureza.respository.NaturezaRepository;
+import com.minitextil.gestor.natureza.repository.NaturezaRepository;
 import com.vaadin.flow.component.dialog.Dialog;
 
 import java.util.List;
@@ -18,9 +18,9 @@ public class LookupNatureza {
         dialog.setHeaderTitle("Naturezas");
         dialog.setWidth("280px");
 
-        List<Natureza> listaNatureza = naturezaRepository.findByIdCodEmpresaOrderByIdCodNatureza(codEmpresa);
+        List<Natureza> listaNatureza = naturezaRepository.findByEmpresaIdOrderById(codEmpresa);
 
-        grid.addColunaComFiltro(natureza -> natureza.getId().getCodNatureza(), "Código Natureza", TipoColunas.Numerico);
+        grid.addColunaComFiltro(Natureza::getId, "Código Natureza", TipoColunas.Numerico);
         grid.addColunaComFiltro(Natureza::getDescricao, "Descrição", TipoColunas.Alfanumerico);
         grid.addColunaComFiltro(Natureza::getAtivo, "Ativo", TipoColunas.Boolean);
 

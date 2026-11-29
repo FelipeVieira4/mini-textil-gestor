@@ -7,14 +7,15 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 @Entity
-@Table(name = "TBL_NATUREZA")
+@Table(name = "TBL_NATUREZA",
+    uniqueConstraints = @UniqueConstraint(columnNames = {"cod_empresa", "cod_natureza"}))
 public class Natureza {
 
-    @EmbeddedId
-    private NaturezaId id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @MapsId("codEmpresa")
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "cod_empresa", nullable = false)
     private Empresa empresa;
 
@@ -27,15 +28,37 @@ public class Natureza {
     @NotNull(message = "Situação não pode ser nulo!")
     private Boolean ativo = false;
 
-    public NaturezaId getId() { return id; }
-    public void setId(NaturezaId id) { this.id = id; }
+	public Long getId() {
+		return id;
+	}
 
-    public Empresa getEmpresa() { return empresa; }
-    public void setEmpresa(Empresa empresa) { this.empresa = empresa; }
+	public void setId(Long id) {
+		this.id = id;
+	}
 
-    public String getDescricao() { return descricao; }
-    public void setDescricao(String descricao) { this.descricao = descricao; }
+	public Empresa getEmpresa() {
+		return empresa;
+	}
 
-    public Boolean getAtivo() { return ativo; }
-    public void setAtivo(Boolean ativo) { this.ativo = ativo; }
+	public void setEmpresa(Empresa empresa) {
+		this.empresa = empresa;
+	}
+
+	public String getDescricao() {
+		return descricao;
+	}
+
+	public void setDescricao(String descricao) {
+		this.descricao = descricao;
+	}
+
+	public Boolean getAtivo() {
+		return ativo;
+	}
+
+	public void setAtivo(Boolean ativo) {
+		this.ativo = ativo;
+	}
+
+    
 }
