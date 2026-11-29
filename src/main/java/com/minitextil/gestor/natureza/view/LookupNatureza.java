@@ -6,39 +6,39 @@ import com.minitextil.gestor.natureza.model.Natureza;
 import com.minitextil.gestor.natureza.repository.NaturezaRepository;
 import com.vaadin.flow.component.dialog.Dialog;
 
-import java.util.List;
 import java.util.function.Consumer;
 
-public class LookupNatureza {
+import org.springframework.stereotype.Component;
 
-    public void VerTodasNatureza(NaturezaRepository naturezaRepository, Consumer<Natureza> selecionarListener,Long codEmpresa) {
+@Component
+public class LookupNatureza {
+    private final NaturezaRepository naturezaRepository;
+
+    public LookupNatureza(NaturezaRepository naturezaRepository) {
+        this.naturezaRepository = naturezaRepository;
+    }
+
+    public void verTodasNatureza(Long codEmpresa, Consumer<Natureza> selecionarListener) {
         GridComponent<Natureza> grid = new GridComponent<>(Natureza.class);
 
         Dialog dialog = new Dialog();
         dialog.setHeaderTitle("Naturezas");
-        dialog.setWidth("280px");
-
-        List<Natureza> listaNatureza = naturezaRepository.findByEmpresaIdOrderById(codEmpresa);
+        dialog.setWidth("60vw");
+        dialog.setHeight("40vh");
 
         grid.addColunaComFiltro(Natureza::getId, "Código Natureza", TipoColunas.Numerico);
         grid.addColunaComFiltro(Natureza::getDescricao, "Descrição", TipoColunas.Alfanumerico);
         grid.addColunaComFiltro(Natureza::getAtivo, "Ativo", TipoColunas.Boolean);
 
-
         grid.addItemDoubleClickListener(event -> {
-            Natureza selecionado = event.getItem();
             if (selecionarListener != null) {
-                selecionarListener.accept(selecionado);
+                selecionarListener.accept(event.getItem());
             }
             dialog.close();
         });
 
-        dialog.setWidth("60vw");
-        dialog.setHeight("40vh");
-
-        grid.setItensComFiltro(listaNatureza);
+        grid.setItensComFiltro(naturezaRepository.findByEmpresaIdOrderById(codEmpresa));
         dialog.add(grid);
-
         dialog.open();
     }
 }

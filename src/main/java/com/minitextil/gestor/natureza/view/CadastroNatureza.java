@@ -3,6 +3,7 @@ package com.minitextil.gestor.natureza.view;
 import com.minitextil.gestor.components.core.program.ProgramErp;
 import com.minitextil.gestor.empresa.model.Empresa;
 import com.minitextil.gestor.empresa.repository.EmpresaRepository;
+import com.minitextil.gestor.empresa.service.EmpresaService;
 import com.minitextil.gestor.empresa.view.LookupEmpresa;
 import com.minitextil.gestor.natureza.model.Natureza;
 import com.minitextil.gestor.natureza.repository.NaturezaRepository;
@@ -33,8 +34,10 @@ public class CadastroNatureza extends ProgramErp {
     private final Binder<Natureza> binder = new BeanValidationBinder<>(Natureza.class);
     private final NaturezaRepository repository;
     private final NaturezaService service;
-    private final EmpresaRepository empresaRepository;
+    private final EmpresaService empresaService;
     private final UsuarioSessao usuarioSessao;
+    private final LookupNatureza lookupNatureza;
+    private final LookupEmpresa lookupEmpresa;
  
     // Campos de identificação (não passam pelo binder)
     private final IntegerField codEmpresa = new IntegerField("Código Empresa");
@@ -51,13 +54,17 @@ public class CadastroNatureza extends ProgramErp {
  
     public CadastroNatureza(NaturezaRepository repository,
                             NaturezaService service,
-                            EmpresaRepository empresaRepository,
-                            UsuarioSessao usuarioSessao) {
+                            EmpresaService empresaService,
+                            UsuarioSessao usuarioSessao,
+                            LookupNatureza lookupNatureza,
+                            LookupEmpresa lookupEmpresa) {
         this.repository = repository;
         this.service = service;
-        this.empresaRepository = empresaRepository;
+        this.empresaService = empresaService;
         this.usuarioSessao = usuarioSessao;
- 
+        this.lookupNatureza = lookupNatureza;
+        this.lookupEmpresa = lookupEmpresa;
+        
         this.setWidthFull();
         this.setAlignItems(Alignment.CENTER);
  
@@ -96,22 +103,19 @@ public class CadastroNatureza extends ProgramErp {
         codNatureza.addValueChangeListener(_ -> tentarCarregar());
  
         btObterEmpresa.addClickListener(_ -> {
-            LookupEmpresa lookup = new LookupEmpresa();
-            lookup.VerTodasEmpresas(this.empresaRepository, empresaSelecionada ->
+        	this.lookupEmpresa.verTodasEmpresas(empresaSelecionada ->
                     this.codEmpresa.setValue(empresaSelecionada.getId().intValue()));
         });
  
         btObterNatureza.addClickListener(_ -> {
-            Integer emp = this.codEmpresa.getValue();
-            if (emp == null) {
+            Integer codEmpresa = this.codEmpresa.getValue();
+            if (codEmpresa == null) {
                 Notification.show("Informe a empresa antes de pesquisar a natureza!")
                         .addThemeVariants(NotificationVariant.LUMO_ERROR);
                 return;
             }
-            LookupNatureza lookup = new LookupNatureza();
-            lookup.VerTodasNatureza(this.repository, naturezaSelecionada ->
-                            this.codNatureza.setValue(naturezaSelecionada.getId().intValue()),
-                    emp.longValue());
+            this.lookupNatureza.verTodasNatureza(codEmpresa.longValue(),
+            						naturezaSelecionada -> this.codNatureza.setValue(naturezaSelecionada.getId().intValue()));
         });
  
         Button btSalvar = new Button("Salvar", _ -> salvar());
@@ -145,14 +149,8 @@ public class CadastroNatureza extends ProgramErp {
             descricaoEmpresa.clear();
             return;
         }
-        Optional<Empresa> empresaOpt = empresaRepository.findById(codigo.longValue());
-        if (empresaOpt.isPresent()) {
-            descricaoEmpresa.setValue(empresaOpt.get().getDescricao());
-        } else {
-            descricaoEmpresa.clear();
-            Notification.show("Empresa " + codigo + " não encontrada!", 4000, Notification.Position.MIDDLE)
-                    .addThemeVariants(NotificationVariant.LUMO_ERROR);
-        }
+        Empresa empresa = empresaService.obterEmpresa(codigo.longValue());
+        descricaoEmpresa.setValue(empresa.getDescricao());
     }
  
     /** Só busca quando empresa e natureza estão preenchidas. */
@@ -192,12 +190,7 @@ public class CadastroNatureza extends ProgramErp {
             return;
         }
  
-        Optional<Empresa> empresaOpt = empresaRepository.findById(emp.longValue());
-        if (empresaOpt.isEmpty()) {
-            Notification.show("Empresa " + emp + " não encontrada!")
-                    .addThemeVariants(NotificationVariant.LUMO_ERROR);
-            return;
-        }
+        Empresa empresa = empresaService.obterEmpresa(emp.longValue());
  
         boolean isEdicao = naturezaEmEdicao != null;
  
@@ -218,7 +211,7 @@ public class CadastroNatureza extends ProgramErp {
         }
  
         if (!isEdicao) {
-            natureza.setEmpresa(empresaOpt.get());
+            natureza.setEmpresa(empresa);
         }
  
         try {

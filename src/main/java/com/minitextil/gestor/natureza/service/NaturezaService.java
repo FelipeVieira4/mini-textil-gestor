@@ -1,5 +1,7 @@
 package com.minitextil.gestor.natureza.service;
 
+import com.minitextil.gestor.components.exceptions.RegistroNaoEncontradoException;
+import com.minitextil.gestor.components.exceptions.RegraNegocioException;
 import com.minitextil.gestor.empresa.model.Empresa;
 import com.minitextil.gestor.empresa.service.EmpresaService;
 import com.minitextil.gestor.natureza.model.Natureza;
@@ -20,23 +22,23 @@ public class NaturezaService {
     
     public Natureza obterNatureza(Long codNatureza,Long codEmpresa) {
         if (codNatureza == null || codEmpresa== null) {
-            throw new IllegalArgumentException("Empresa ou Natureza não informada!");
+            throw new RegistroNaoEncontradoException("Empresa ou Natureza não informada!");
         }
 
         return repository.findByIdAndEmpresaId(codNatureza, codEmpresa)
-        		.orElseThrow(() -> new IllegalArgumentException("Natureza não encontrada!"));
+        		.orElseThrow(() -> new RegistroNaoEncontradoException("Natureza não encontrada!"));
     }
     
     public Natureza salvar(Natureza natureza) {
         if (natureza == null || natureza.getEmpresa() == null || natureza.getEmpresa().getId() == null) {
-            throw new IllegalArgumentException("Empresa da natureza não informada!");
+            throw new RegistroNaoEncontradoException("Empresa da natureza não informada!");
         }
 
         Empresa empresa = empresaService.obterEmpresa(natureza.getEmpresa().getId());
         
         boolean novoRegistro = natureza.getId() == null;
         if (novoRegistro && !empresa.getSituacao()) {
-            throw new IllegalStateException("Informe uma empresa ativa para cadastrar uma nova natureza!");
+            throw new RegraNegocioException("Informe uma empresa ativa para cadastrar uma nova natureza!");
         }
 
         natureza.setEmpresa(empresa);
