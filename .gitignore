@@ -73,3 +73,5 @@ mvnw.cmd
 # Ignora os arquivos de build temporários e bundles gerados do front-end
 src/main/frontend/generated
 src/main/resources/application.properties
+
+.metadata

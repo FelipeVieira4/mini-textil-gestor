@@ -5,5 +5,9 @@ import org.springframework.stereotype.Repository;
 
 import com.minitextil.gestor.empresa.model.Empresa;
 
+import java.util.List;
+
 @Repository
-public interface EmpresaRepository extends JpaRepository<Empresa, Long> {}
+public interface EmpresaRepository extends JpaRepository<Empresa, Long> {
+    List<Empresa> findBySituacao(boolean situacao);
+}

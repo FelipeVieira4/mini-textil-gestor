@@ -2,10 +2,10 @@ package com.minitextil.gestor.empresa.view;
 
 import java.util.Optional;
 
-import com.minitextil.gestor.cliente.model.Cliente;
 import com.minitextil.gestor.components.core.program.ProgramErp;
 import com.minitextil.gestor.empresa.model.Empresa;
 import com.minitextil.gestor.empresa.repository.EmpresaRepository;
+import com.minitextil.gestor.empresa.service.EmpresaService;
 import com.minitextil.gestor.genericos.utils.CnpjUtils;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
@@ -28,8 +28,9 @@ public class CadastroEmpresa extends ProgramErp {
 	   private static final long serialVersionUID = 1L;
 	    
 		private final Binder<Empresa> binder = new BeanValidationBinder<>(Empresa.class);
-	    private final EmpresaRepository repository;
-
+	    private final EmpresaService service;
+	    private final LookupEmpresa lookupEmpresa;
+	    
 		private final Button btObter = new Button(new Icon(VaadinIcon.SEARCH));
 		
 	    private final IntegerField id = new IntegerField("Código (Deixe vazio para novo)");
@@ -38,8 +39,10 @@ public class CadastroEmpresa extends ProgramErp {
 	    
 	    private final Checkbox situacao = new Checkbox("Situacao");
 
-	    public CadastroEmpresa(EmpresaRepository repository) {
-	        this.repository = repository;
+	    public CadastroEmpresa(EmpresaService service,
+	    						LookupEmpresa lookupEmpresa) {
+	        this.service = service;
+	        this.lookupEmpresa = lookupEmpresa;
 	        
 	        this.setWidthFull();
 	        this.setAlignItems(Alignment.CENTER);
@@ -80,9 +83,7 @@ public class CadastroEmpresa extends ProgramErp {
 	        });
 
 	        btObter.addClickListener(_->{
-	        	LookupEmpresa lookup = new LookupEmpresa();
-
-	        	lookup.VerTodasEmpresas(this.repository, operadorSelecionado -> {
+	        	this.lookupEmpresa.verTodasEmpresas(operadorSelecionado -> {
 	        	    this.id.setValue(operadorSelecionado.getId().intValue());
 	        	});
 	        });
@@ -99,16 +100,10 @@ public class CadastroEmpresa extends ProgramErp {
 	    }
 
 		private void MostrarDadosEmpresa(Long idBusca) {
-	        Optional<Empresa> empresaObtida = repository.findById(idBusca);
+	        Empresa empresa = service.obterEmpresa(idBusca);
 
-	        if (empresaObtida.isPresent()) {
-	            Empresa empresa= empresaObtida.get();
-	            binder.readBean(empresa);
-	            Notification.show("Empresa ("+idBusca+") encontrado! Modo de edição ativo.");
-	        } else {
-	            limparFormulario();
-	            Notification.show("ID não encontrado. Um novo registro será criado ao salvar.", 4000, Notification.Position.MIDDLE);
-	        }
+            binder.readBean(empresa);
+            Notification.show("Empresa ("+idBusca+") encontrado! Modo de edição ativo.");
 	    }
 
 	    private void salvar() {
@@ -122,7 +117,7 @@ public class CadastroEmpresa extends ProgramErp {
 	            }
 	            
 	            try {
-	                Empresa empresaSalvo = repository.save(empresaModel);
+	                Empresa empresaSalvo = service.salvar(empresaModel);
 	                
 	                Notification.show("Empresa salvo com sucesso! ID: " + empresaSalvo.getId())
 	                        .addThemeVariants(NotificationVariant.LUMO_SUCCESS);

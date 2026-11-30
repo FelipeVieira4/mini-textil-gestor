@@ -1,20 +1,33 @@
 package com.minitextil.gestor.empresa.service;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
+import com.minitextil.gestor.components.exceptions.RegistroNaoEncontradoException;
+import com.minitextil.gestor.components.exceptions.RegraNegocioException;
+import com.minitextil.gestor.empresa.model.Empresa;
+import com.minitextil.gestor.empresa.repository.EmpresaRepository;
 
 @Service
 public class EmpresaService {
+	private final EmpresaRepository empresaRepository;
 	
-	//@Autowired
-	//private EmpresaRepository empresaRepository;
-	
-	public String unformatCnpj(String cnpj) {
-	    if (cnpj == null) return null;
-	    return cnpj.replaceAll("\\D", "");
+	@Autowired
+	public EmpresaService(EmpresaRepository empresaRepository) {
+		this.empresaRepository=empresaRepository;
 	}
 	
-	public String formatCnpj(String cnpj) {
-	    if (cnpj == null || cnpj.length() != 14) return cnpj;
-	    return cnpj.replaceAll("(\\d{2})(\\d{3})(\\d{3})(\\d{4})(\\d{2})", "$1.$2.$3/$4-$5");
+	
+	public Empresa obterEmpresa(Long codEmpresa) {
+	    return empresaRepository.findById(codEmpresa)
+	            .orElseThrow(() -> new RegraNegocioException("Empresa " + codEmpresa + " não encontrada!"));
+	}
+	
+	public Empresa salvar(Empresa novaEmpresa) {
+		if (novaEmpresa == null || novaEmpresa.getId() == null) {
+			throw new RegistroNaoEncontradoException("Empresa não informado!");
+		}
+		
+		return empresaRepository.save(novaEmpresa);
 	}
 }
