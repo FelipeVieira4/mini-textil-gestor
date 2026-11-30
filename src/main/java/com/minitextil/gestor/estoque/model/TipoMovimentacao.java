@@ -17,7 +17,7 @@ public class TipoMovimentacao {
 	private Long id;
 	
 	@Column(name = "descricao")
-	@NotBlank(message = "Descrição do Tipo de Movimentação é obrigatório!")
+	@NotBlank(message = "Descrição do tipo de movimentação é obrigatório!")
 	@Size(max = 25, message = "Descrição não pode conter mais de 25 caracteres!")
 	private String descricao;
 
