@@ -5,8 +5,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Autowired;
-
 import com.minitextil.gestor.components.core.program.InstanceProgram;
 import com.minitextil.gestor.components.core.program.ModuloDef;
 import com.minitextil.gestor.components.core.program.ProgramParams;
@@ -27,12 +25,12 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.Scroller;
 import com.vaadin.flow.component.sidenav.SideNav;
 import com.vaadin.flow.component.sidenav.SideNavItem;
 import com.vaadin.flow.component.tabs.Tab;
 import com.vaadin.flow.component.tabs.Tabs;
 import com.vaadin.flow.router.Route;
-import com.vaadin.flow.component.orderedlayout.Scroller;
 import com.vaadin.flow.spring.security.AuthenticationContext;
 
 import jakarta.annotation.security.PermitAll;
@@ -42,7 +40,12 @@ import jakarta.annotation.security.PermitAll;
 public class MainLayout extends AppLayout {
 
     private static final long serialVersionUID = 1L;
+
     private static final String CLASSE_ITEM_ATIVO = "item-ativo";
+    private static final String MODULO_GERAL = "Geral";
+    private static final String PROGRAMA_HOME = "HOME";
+    private static final int LARGURA_MIN_DRAWER = 200;
+    private static final int LARGURA_MAX_DRAWER = 600;
 
     private final Tabs instanceTabs = new Tabs();
     private final Div instanceContentArea = new Div();
@@ -57,8 +60,10 @@ public class MainLayout extends AppLayout {
     private final ProgramRegistry programRegistry;
     private final AuthenticationContext authenticationContext;
 
-    @Autowired
-    public MainLayout(EmpresaRepository empresaRepository, UsuarioSessao usuarioSessao, ProgramRegistry programRegistry, AuthenticationContext authenticationContext) {
+    public MainLayout(EmpresaRepository empresaRepository,
+                      UsuarioSessao usuarioSessao,
+                      ProgramRegistry programRegistry,
+                      AuthenticationContext authenticationContext) {
         this.empresaRepository = empresaRepository;
         this.usuarioSessao = usuarioSessao;
         this.programRegistry = programRegistry;
@@ -73,17 +78,15 @@ public class MainLayout extends AppLayout {
 
         instanceTabs.addSelectedChangeListener(_ -> {
             Tab selectedTab = instanceTabs.getSelectedTab();
-            if (selectedTab != null) {
-                InstanceProgram ip = instances.get(selectedTab);
-                if (ip != null) {
-                    showInstance(ip);
-                }
+            InstanceProgram ip = selectedTab != null ? instances.get(selectedTab) : null;
+            if (ip != null) {
+                showInstance(ip);
             }
             atualizarMenuAtivo(selectedTab);
         });
 
         // Abre a tela inicial padrão ao carregar o ERP
-        openNewInstance("HOME", ProgramParams.empty(), false);
+        openNewInstance(PROGRAMA_HOME, ProgramParams.empty(), false);
     }
 
     private void addHeaderContent() {
@@ -92,31 +95,29 @@ public class MainLayout extends AppLayout {
 
         instanceTabs.addClassName("instance-tabs");
 
-        HorizontalLayout headerLayout = new HorizontalLayout(toggle, instanceTabs);
-        headerLayout.setWidthFull();
-        headerLayout.setAlignItems(FlexComponent.Alignment.CENTER);
-        headerLayout.setFlexGrow(1, instanceTabs);
-        headerLayout.setPadding(true);
-
-        List<Empresa> listaEmpresas = empresaRepository.findAll();
-
         ComboBox<Empresa> comboEmpresa = new ComboBox<>("Empresa");
-        comboEmpresa.setItems(listaEmpresas);
-        comboEmpresa.setItemLabelGenerator(empresa -> empresa.getId() + " - " + empresa.getDescricao());
+        comboEmpresa.setItems(empresaRepository.findAll());
+        comboEmpresa.setItemLabelGenerator(e -> e.getId() + " - " + e.getDescricao());
 
         if (usuarioSessao.getEmpresaAtiva() != null) {
             comboEmpresa.setValue(usuarioSessao.getEmpresaAtiva());
         }
 
-        comboEmpresa.addValueChangeListener(_ -> {
-            if (comboEmpresa.getValue() != null) {
-                usuarioSessao.setEmpresaAtiva(comboEmpresa.getValue());
-                Notification.show("Empresa (" + usuarioSessao.getEmpresaAtiva().getId() + ") selecionada!");
+        comboEmpresa.addValueChangeListener(e -> {
+            Empresa empresa = e.getValue();
+            if (empresa != null) {
+                usuarioSessao.setEmpresaAtiva(empresa);
+                Notification.show("Empresa (" + empresa.getId() + ") selecionada!");
             }
         });
 
-        headerLayout.add(comboEmpresa);
-        addToNavbar(true, headerLayout);
+        HorizontalLayout header = new HorizontalLayout(toggle, instanceTabs, comboEmpresa);
+        header.setWidthFull();
+        header.setAlignItems(FlexComponent.Alignment.CENTER);
+        header.setFlexGrow(1, instanceTabs);
+        header.setPadding(true);
+
+        addToNavbar(true, header);
     }
 
     private void addDrawerContent() {
@@ -125,13 +126,68 @@ public class MainLayout extends AppLayout {
 
         Scroller scroller = new Scroller(createNavigation());
         scroller.setWidthFull();
+        scroller.getStyle().set("flex", "1 1 auto").set("min-height", "0");
 
-        addToDrawer(appName, scroller, createFooter());
+        Div drawerRoot = new Div(appName, scroller, createFooter());
+        drawerRoot.setHeightFull();
+        drawerRoot.getStyle()
+                .set("position", "relative")
+                .set("display", "flex")
+                .set("flex-direction", "column")
+                .set("overflow", "hidden");
+
+        Div resizer = criarAlcaRedimensionar();
+        drawerRoot.add(resizer);
+
+        addToDrawer(drawerRoot);
+    }
+
+    /** Alça na borda direita do drawer; arrastar altera a largura do drawer. */
+    private Div criarAlcaRedimensionar() {
+        Div resizer = new Div();
+        resizer.addClassName("drawer-resizer");
+        resizer.getStyle()
+                .set("position", "absolute")
+                .set("top", "0")
+                .set("right", "0")
+                .set("width", "6px")
+                .set("height", "100%")
+                .set("cursor", "col-resize")
+                .set("z-index", "10")
+                .set("touch-action", "none");
+
+        resizer.getElement().executeJs("""
+                const handle = $0;
+                const layout = handle.closest('vaadin-app-layout');
+                const min = $1, max = $2;
+
+                handle.addEventListener('pointerdown', e => {
+                    e.preventDefault();
+                    handle.setPointerCapture(e.pointerId);
+                    document.body.style.userSelect = 'none';
+
+                    const onMove = ev => {
+                        const w = Math.min(max, Math.max(min, ev.clientX));
+                        layout.style.setProperty('--vaadin-app-layout-drawer-width', w + 'px');
+                    };
+                    const onUp = ev => {
+                        handle.releasePointerCapture(ev.pointerId);
+                        handle.removeEventListener('pointermove', onMove);
+                        handle.removeEventListener('pointerup', onUp);
+                        document.body.style.userSelect = '';
+                    };
+                    handle.addEventListener('pointermove', onMove);
+                    handle.addEventListener('pointerup', onUp);
+                });
+                """, resizer.getElement(), LARGURA_MIN_DRAWER, LARGURA_MAX_DRAWER);
+
+        return resizer;
     }
 
     private Div createFooter() {
         Div footer = new Div();
         footer.addClassName("drawer-footer");
+        footer.getStyle().set("flex-shrink", "0");
 
         Span usuario = new Span();
         usuario.addClassName("drawer-user");
@@ -149,6 +205,10 @@ public class MainLayout extends AppLayout {
         return footer;
     }
 
+    // ------------------------------------------------------------------
+    // Menu
+    // ------------------------------------------------------------------
+
     private SideNav createNavigation() {
         SideNav navSideBar = new SideNav();
 
@@ -161,7 +221,7 @@ public class MainLayout extends AppLayout {
                 continue;
             }
 
-            if ("Geral".equals(modulo.modulo())) {
+            if (MODULO_GERAL.equals(modulo.modulo())) {
                 visiveis.forEach(p -> navSideBar.addItem(criarItem(p)));
             } else {
                 SideNavItem moduloItem = new SideNavItem(modulo.modulo());
@@ -178,76 +238,11 @@ public class MainLayout extends AppLayout {
         SideNavItem item = new SideNavItem(programa.titulo());
         item.setPrefixComponent(VaadinIcon.FILE_TEXT_O.create());
         item.getElement().addEventListener("click", _ ->
-                openNewInstance(programa.id(), ProgramParams.empty(), true)
-        );
+                openNewInstance(programa.id(), ProgramParams.empty(), true));
         itensMenu.put(programa.id(), item);
         return item;
     }
 
-    public void openNewInstance(String programaId, ProgramParams params, boolean isClosable) {
-        ProgramaDef programaDef;
-        try {
-            programaDef = programRegistry.get(programaId);
-        } catch (IllegalArgumentException e) {
-            Notification.show("Programa não encontrado: " + programaId);
-            return;
-        }
-
-        Span titulo = new Span(programaDef.titulo());
-
-
-        HorizontalLayout tabContent = new HorizontalLayout(titulo);
-        tabContent.setAlignItems(FlexComponent.Alignment.CENTER);
-        tabContent.setSpacing(false);
-        
-        Tab tab = new Tab(tabContent);
-        
-        if (isClosable) {
-	        Button btnFechar = new Button(VaadinIcon.CLOSE_SMALL.create());
-	        btnFechar.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ICON);
-	        btnFechar.getStyle().set("font-size", "12px").set("margin-left", "8px");
-	
-	        btnFechar.getElement().addEventListener("click", _ -> closeInstance(tab))
-	                .addEventData("event.stopPropagation()");
-	        
-	        tabContent.add(btnFechar);
-        }
-        InstanceProgram instanceProgram = new InstanceProgram(programRegistry, programaId, params, tab, isClosable);
-
-        instances.put(tab, instanceProgram);
-        programaPorAba.put(tab, programaId);
-        instanceTabs.add(tab);
-        instanceTabs.setSelectedTab(tab);
-        showInstance(instanceProgram);
-    }
-
-    public void closeInstance(Tab tab) {
-        InstanceProgram removed = instances.remove(tab);
-        if (removed == null) {
-            return;
-        }
-        programaPorAba.remove(tab);
-
-        int index = instanceTabs.indexOf(tab);
-        instanceTabs.remove(tab);
-
-        if (!instances.isEmpty()) {
-            int nextIndex = Math.max(0, index - 1);
-            //Tab nextTab = (Tab) instanceTabs.getComponentAt(nextIndex);
-            Tab nextTab = instanceTabs.getTabAt(nextIndex);
-            instanceTabs.setSelectedTab(nextTab);
-        } else {
-            instanceContentArea.removeAll();
-            atualizarMenuAtivo(null);
-        }
-    }
-
-    private void showInstance(InstanceProgram instanceProgram) {
-        instanceContentArea.removeAll();
-        instanceContentArea.add(instanceProgram);
-    }
-
-    /** Destaca no menu o programa da aba selecionada. */
     private void atualizarMenuAtivo(Tab abaSelecionada) {
         itensMenu.values().forEach(i -> i.removeClassName(CLASSE_ITEM_ATIVO));
 
@@ -259,5 +254,65 @@ public class MainLayout extends AppLayout {
         if (item != null) {
             item.addClassName(CLASSE_ITEM_ATIVO);
         }
+    }
+
+    public void openNewInstance(String programaId, ProgramParams params, boolean isClosable) {
+        ProgramaDef programaDef;
+        try {
+            programaDef = programRegistry.get(programaId);
+        } catch (IllegalArgumentException e) {
+            Notification.show("Programa não encontrado: " + programaId);
+            return;
+        }
+
+        HorizontalLayout tabContent = new HorizontalLayout(new Span(programaDef.titulo()));
+        tabContent.setAlignItems(FlexComponent.Alignment.CENTER);
+        tabContent.setSpacing(false);
+
+        Tab tab = new Tab(tabContent);
+
+        if (isClosable) {
+            Button btnFechar = new Button(VaadinIcon.CLOSE_SMALL.create());
+            btnFechar.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_ICON);
+            btnFechar.getStyle().set("font-size", "12px").set("margin-left", "8px");
+            btnFechar.getElement().addEventListener("click", _ -> closeInstance(tab))
+                    .addEventData("event.stopPropagation()");
+            tabContent.add(btnFechar);
+        }
+
+        InstanceProgram instanceProgram =
+                new InstanceProgram(programRegistry, programaId, params, tab, isClosable);
+
+        instances.put(tab, instanceProgram);
+        programaPorAba.put(tab, programaId);
+        instanceTabs.add(tab);
+        instanceTabs.setSelectedTab(tab);
+    }
+
+    public void closeInstance(Tab tab) {
+        InstanceProgram removed = instances.remove(tab);
+        if (removed == null) {
+            return;
+        }
+        programaPorAba.remove(tab);
+
+        boolean estavaSelecionada = tab.equals(instanceTabs.getSelectedTab());
+        int index = instanceTabs.indexOf(tab);
+        instanceTabs.remove(tab);
+
+        if (instances.isEmpty()) {
+            instanceContentArea.removeAll();
+            atualizarMenuAtivo(null);
+            return;
+        }
+
+        if (estavaSelecionada) {
+            instanceTabs.setSelectedTab(instanceTabs.getTabAt(Math.max(0, index - 1)));
+        }
+    }
+
+    private void showInstance(InstanceProgram instanceProgram) {
+        instanceContentArea.removeAll();
+        instanceContentArea.add(instanceProgram);
     }
 }
