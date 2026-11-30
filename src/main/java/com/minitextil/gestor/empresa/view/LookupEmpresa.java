@@ -3,15 +3,23 @@ package com.minitextil.gestor.empresa.view;
 import java.util.List;
 import java.util.function.Consumer;
 
+import org.springframework.stereotype.Component;
+
 import com.minitextil.gestor.components.grid.GridComponent;
 import com.minitextil.gestor.components.grid.TipoColunas;
 import com.minitextil.gestor.empresa.model.Empresa;
 import com.minitextil.gestor.empresa.repository.EmpresaRepository;
 import com.vaadin.flow.component.dialog.Dialog;
 
+@Component
 public class LookupEmpresa {
-		
-	public void VerTodasEmpresas(EmpresaRepository empresaRepository, Consumer<Empresa> selecionarListener) {
+	private final EmpresaRepository empresaRepository;
+	
+	public LookupEmpresa(EmpresaRepository empresaRepository) {
+		this.empresaRepository = empresaRepository;
+	}
+	
+	public void verTodasEmpresas(Consumer<Empresa> selecionarListener) {
 		GridComponent<Empresa> grid = new GridComponent<>(Empresa.class);
 
 		Dialog dialog = new Dialog();
@@ -48,7 +56,7 @@ public class LookupEmpresa {
 	* 3 = Todos
 	* */
 
-	public void VerTodasEmpresas(EmpresaRepository empresaRepository, Consumer<Empresa> selecionarListener, int paramConsiderar) {
+	public void verTodasEmpresas(Consumer<Empresa> selecionarListener, int paramConsiderar) {
 		GridComponent<Empresa> grid = new GridComponent<>(Empresa.class);
 
 		Dialog dialog = new Dialog();
