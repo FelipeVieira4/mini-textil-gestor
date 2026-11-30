@@ -62,7 +62,7 @@ public class CadastroFornecedor extends ProgramErp {
         idCampo.setDefaultVerticalComponentAlignment(Alignment.BASELINE);
         idCampo.setWidthFull();
 
-        // Binder apenas para os campos diretos do Cliente
+        // Binder apenas para os campos diretos do fornecedor
         binder.forField(descricao)
                 .asRequired("Informe a descrição")
                 .bind(Fornecedor::getDescricao, Fornecedor::setDescricao);
@@ -106,7 +106,7 @@ public class CadastroFornecedor extends ProgramErp {
         id.addValueChangeListener(event -> {
             Integer idDigitado = event.getValue();
             if (idDigitado != null) {
-                obterDadosCliente(idDigitado.longValue());
+                obterDadosfornecedor(idDigitado.longValue());
             } else {
                 limparFormulario();
             }
@@ -144,20 +144,20 @@ public class CadastroFornecedor extends ProgramErp {
         limparFormulario();
     }
 
-    private void obterDadosCliente(Long idBusca) {
-        Optional<Fornecedor> clienteOpt = repository.findById(idBusca);
+    private void obterDadosfornecedor(Long idBusca) {
+        Optional<Fornecedor> fornecedorOpt = repository.findById(idBusca);
 
-        if (clienteOpt.isPresent()) {
-            Fornecedor cliente = clienteOpt.get();
-            binder.readBean(cliente);
+        if (fornecedorOpt.isPresent()) {
+            Fornecedor fornecedor = fornecedorOpt.get();
+            binder.readBean(fornecedor);
 
-            if (cliente.getEndereco() != null) {
-                enderecoComponent.readBean(cliente.getEndereco());
+            if (fornecedor.getEndereco() != null) {
+                enderecoComponent.readBean(fornecedor.getEndereco());
             } else {
                 enderecoComponent.clear();
             }
 
-            Notification.show("Cliente (" + idBusca + ") encontrado! Modo de edição ativo.");
+            Notification.show("fornecedor (" + idBusca + ") encontrado! Modo de edição ativo.");
         } else {
             limparFormulario();
             Notification.show("ID não encontrado. Um novo registro será criado ao salvar.", 4000, Notification.Position.MIDDLE);
@@ -166,40 +166,40 @@ public class CadastroFornecedor extends ProgramErp {
 
     private void salvar() {
         // Em edição, carrega o registro existente para não perder campos fora da tela (ex.: dataCriacao)
-        Fornecedor cliente = null;
+        Fornecedor fornecedor = null;
         if (id.getValue() != null) {
-            cliente = repository.findById(id.getValue().longValue()).orElse(null);
+            fornecedor = repository.findById(id.getValue().longValue()).orElse(null);
         }
-        if (cliente == null) {
-            cliente = new Fornecedor(); // novo registro: o banco gera o ID
+        if (fornecedor == null) {
+            fornecedor = new Fornecedor(); // novo registro: o banco gera o ID
         }
 
         Endereco endereco = new Endereco();
 
         // Valida o binder principal e o binder interno do componente de endereço
-        boolean clienteValid = binder.writeBeanIfValid(cliente);
+        boolean fornecedorValid = binder.writeBeanIfValid(fornecedor);
         boolean enderecoValid = enderecoComponent.writeBeanIfValid(endereco);
 
-        if (!clienteValid || !enderecoValid) {
+        if (!fornecedorValid || !enderecoValid) {
             Notification.show("Preencha todos os campos obrigatórios corretamente.")
                     .addThemeVariants(NotificationVariant.LUMO_ERROR);
             return;
         }
 
-        cliente.setEndereco(endereco);
+        fornecedor.setEndereco(endereco);
 
         // Usa o CNPJ já limpo, que é o formato gravado no banco
-        Optional<Fornecedor> clienteExistente = repository.findByCnpj(cliente.getCnpj());
-        if (clienteExistente.isPresent()
-                && !clienteExistente.get().getId().equals(cliente.getId())) {
-            Notification.show("CNPJ já cadastrado para outro cliente!")
+        Optional<Fornecedor> fornecedorExistente = repository.findByCnpj(fornecedor.getCnpj());
+        if (fornecedorExistente.isPresent()
+                && !fornecedorExistente.get().getId().equals(fornecedor.getId())) {
+            Notification.show("CNPJ já cadastrado para outro fornecedor!")
                     .addThemeVariants(NotificationVariant.LUMO_ERROR);
             return;
         }
 
         try {
-            Fornecedor salvo = service.salvarCliente(cliente);
-            Notification.show("Cliente salvo com sucesso! ID: " + salvo.getId())
+            Fornecedor salvo = service.salvarFornecedor(fornecedor);
+            Notification.show("fornecedor salvo com sucesso! ID: " + salvo.getId())
                     .addThemeVariants(NotificationVariant.LUMO_SUCCESS);
             limparFormulario();
             id.clear();
